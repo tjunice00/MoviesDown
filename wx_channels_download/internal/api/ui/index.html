@@ -1,0 +1,2148 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>视频号下载管理器</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&family=Noto+Sans+SC:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-primary: #0a0e14;
+            --bg-secondary: #111820;
+            --bg-tertiary: #1a2332;
+            --bg-glass: rgba(26, 35, 50, 0.6);
+            --bg-glass-hover: rgba(26, 35, 50, 0.8);
+            --border-glass: rgba(255, 255, 255, 0.08);
+            --border-glass-hover: rgba(255, 255, 255, 0.15);
+            --accent: #07c160;
+            --accent-glow: rgba(7, 193, 96, 0.3);
+            --accent-soft: rgba(7, 193, 96, 0.15);
+            --text-primary: #f0f2f5;
+            --text-secondary: #8b95a5;
+            --text-muted: #5a6577;
+            --danger: #fa5151;
+            --warning: #ffc107;
+            --radius-sm: 8px;
+            --radius-md: 12px;
+            --radius-lg: 16px;
+            --radius-xl: 24px;
+            --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.3);
+            --shadow-md: 0 8px 32px rgba(0, 0, 0, 0.4);
+            --shadow-glow: 0 0 40px var(--accent-glow);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html, body {
+            height: 100%;
+            font-family: 'DM Sans', 'Noto Sans SC', -apple-system, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            overflow: hidden;
+        }
+
+        /* 背景装饰 */
+        body::before {
+            content: '';
+            position: fixed;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background:
+                radial-gradient(ellipse at 20% 20%, rgba(7, 193, 96, 0.08) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 80%, rgba(7, 100, 180, 0.06) 0%, transparent 50%),
+                radial-gradient(ellipse at 50% 50%, rgba(7, 193, 96, 0.03) 0%, transparent 70%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* 网格纹理 */
+        body::after {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(255,255,255,0.02) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px);
+            background-size: 60px 60px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .app {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 24px;
+        }
+
+        /* 头部 */
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding-bottom: 24px;
+            border-bottom: 1px solid var(--border-glass);
+            margin-bottom: 24px;
+            animation: fadeInDown 0.6s ease-out;
+        }
+
+        @keyframes fadeInDown {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo-icon {
+            width: 42px;
+            height: 42px;
+            background: linear-gradient(135deg, var(--accent) 0%, #05a550 100%);
+            border-radius: var(--radius-md);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: var(--shadow-glow);
+        }
+
+        .logo-icon svg {
+            width: 24px;
+            height: 24px;
+            fill: white;
+        }
+
+        .logo-text {
+            font-size: 20px;
+            font-weight: 600;
+            letter-spacing: -0.5px;
+        }
+
+        .logo-text span {
+            color: var(--accent);
+        }
+
+        .header-status {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            background: var(--bg-glass);
+            border: 1px solid var(--border-glass);
+            border-radius: 100px;
+            font-size: 13px;
+            color: var(--text-secondary);
+            backdrop-filter: blur(12px);
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--accent);
+            animation: pulse 2s infinite;
+        }
+
+        .status-dot.disconnected {
+            background: var(--danger);
+            animation: none;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; box-shadow: 0 0 0 0 var(--accent-glow); }
+            50% { opacity: 0.8; box-shadow: 0 0 0 8px transparent; }
+        }
+
+        /* 主内容区 */
+        .main {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 380px 1fr;
+            gap: 24px;
+            min-height: 0;
+            animation: fadeIn 0.8s ease-out 0.2s both;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        /* 玻璃卡片 */
+        .glass-card {
+            background: var(--bg-glass);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--border-glass);
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .card-header {
+            padding: 20px 24px;
+            border-bottom: 1px solid var(--border-glass);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .card-title {
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .card-title-icon {
+            width: 32px;
+            height: 32px;
+            background: var(--accent-soft);
+            border-radius: var(--radius-sm);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .card-title-icon svg {
+            width: 18px;
+            height: 18px;
+            stroke: var(--accent);
+        }
+
+        .card-body {
+            flex: 1;
+            overflow: auto;
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+        }
+
+        /* 搜索框 */
+        .search-section {
+            padding: 20px 24px;
+        }
+
+        .search-type-toggle {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .toggle-btn {
+            flex: 1;
+            padding: 8px 12px;
+            border: 1px solid var(--border-glass);
+            border-radius: var(--radius-sm);
+            background: transparent;
+            color: var(--text-secondary);
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .toggle-btn:hover {
+            background: var(--bg-hover);
+        }
+
+        .toggle-btn.active {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #0d1117;
+            font-weight: 500;
+        }
+
+        .search-box {
+            position: relative;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 14px 48px 14px 18px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-glass);
+            border-radius: var(--radius-md);
+            color: var(--text-primary);
+            font-size: 14px;
+            font-family: inherit;
+            transition: all 0.3s ease;
+        }
+
+        .search-input::placeholder {
+            color: var(--text-muted);
+        }
+
+        .search-input:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--accent-soft);
+        }
+
+        .search-btn {
+            position: absolute;
+            right: 6px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 36px;
+            height: 36px;
+            background: var(--accent);
+            border: none;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+        }
+
+        .search-btn:hover {
+            background: #06a855;
+            transform: translateY(-50%) scale(1.05);
+        }
+
+        .search-btn:active {
+            transform: translateY(-50%) scale(0.95);
+        }
+
+        .search-btn svg {
+            width: 18px;
+            height: 18px;
+            stroke: white;
+        }
+
+        .search-btn.loading {
+            pointer-events: none;
+        }
+
+        .search-btn.loading svg {
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        /* 账号列表 */
+        .account-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 0 12px 12px;
+        }
+
+        .account-list::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .account-list::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .account-list::-webkit-scrollbar-thumb {
+            background: var(--bg-tertiary);
+            border-radius: 3px;
+        }
+
+        .account-item {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 14px;
+            margin-bottom: 8px;
+            background: transparent;
+            border: 1px solid transparent;
+            border-radius: var(--radius-md);
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .account-item:hover {
+            background: var(--bg-tertiary);
+            border-color: var(--border-glass);
+        }
+
+        .account-item.active {
+            background: var(--accent-soft);
+            border-color: var(--accent);
+        }
+
+        .account-avatar {
+            width: 48px;
+            height: 48px;
+            border-radius: var(--radius-md);
+            background: var(--bg-tertiary);
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+
+        .account-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .account-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .account-name {
+            font-size: 14px;
+            font-weight: 500;
+            margin-bottom: 4px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .account-desc {
+            font-size: 12px;
+            color: var(--text-muted);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .account-badge {
+            padding: 4px 10px;
+            background: var(--bg-tertiary);
+            border-radius: 100px;
+            font-size: 11px;
+            color: var(--text-secondary);
+        }
+
+        /* 视频列表区 */
+        .video-section {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .video-toolbar {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 0 24px 16px;
+        }
+
+        .checkbox-all {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        .checkbox {
+            width: 20px;
+            height: 20px;
+            border: 2px solid var(--border-glass-hover);
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+
+        .checkbox.checked {
+            background: var(--accent);
+            border-color: var(--accent);
+        }
+
+        .checkbox svg {
+            width: 14px;
+            height: 14px;
+            stroke: white;
+            stroke-width: 3;
+            opacity: 0;
+            transform: scale(0.5);
+            transition: all 0.2s ease;
+        }
+
+        .checkbox.checked svg {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        .video-count {
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-left: auto;
+        }
+
+        .video-count strong {
+            color: var(--accent);
+            font-weight: 600;
+        }
+
+        /* 视频网格 */
+        .video-grid {
+            flex: 1;
+            overflow-y: auto;
+            padding: 0 24px 24px;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            grid-auto-rows: min-content;
+            gap: 16px;
+            align-content: start;
+        }
+
+        .video-grid::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .video-grid::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .video-grid::-webkit-scrollbar-thumb {
+            background: var(--bg-tertiary);
+            border-radius: 3px;
+        }
+
+        .video-card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-glass);
+            border-radius: var(--radius-md);
+            overflow: hidden;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            animation: cardIn 0.4s ease-out both;
+        }
+
+        @keyframes cardIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .video-card:hover {
+            border-color: var(--border-glass-hover);
+            transform: translateY(-4px);
+            box-shadow: var(--shadow-md);
+        }
+
+        .video-card.selected {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 1px var(--accent), var(--shadow-md);
+        }
+
+        .video-cover {
+            position: relative;
+            aspect-ratio: 3/4;
+            background: var(--bg-tertiary);
+            overflow: hidden;
+        }
+
+        .video-cover img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.4s ease;
+        }
+
+        .video-card:hover .video-cover img {
+            transform: scale(1.05);
+        }
+
+        .video-duration {
+            position: absolute;
+            bottom: 8px;
+            right: 8px;
+            padding: 4px 8px;
+            background: rgba(0, 0, 0, 0.75);
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .video-checkbox {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            width: 24px;
+            height: 24px;
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(8px);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+        }
+
+        .video-card.selected .video-checkbox {
+            background: var(--accent);
+            border-color: var(--accent);
+        }
+
+        .video-checkbox svg {
+            width: 14px;
+            height: 14px;
+            stroke: white;
+            stroke-width: 3;
+            opacity: 0;
+            transform: scale(0.5);
+            transition: all 0.2s ease;
+        }
+
+        .video-card.selected .video-checkbox svg {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        .video-info {
+            padding: 12px;
+        }
+
+        .video-title {
+            font-size: 12px;
+            line-height: 1.5;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            margin-bottom: 4px;
+            min-height: 36px;
+        }
+
+        .video-author {
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .video-author .auth-badge {
+            color: #ffc107;
+            font-size: 10px;
+            flex-shrink: 0;
+        }
+
+        .video-stats {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 8px;
+            font-size: 11px;
+            color: var(--text-secondary);
+            flex-wrap: wrap;
+        }
+
+        .stat-item {
+            display: flex;
+            align-items: center;
+            gap: 3px;
+        }
+
+        .stat-item svg {
+            width: 12px;
+            height: 12px;
+            stroke: currentColor;
+        }
+
+        .video-meta {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        .video-meta-item {
+            display: flex;
+            align-items: center;
+            gap: 3px;
+        }
+
+        .video-meta-item svg {
+            width: 12px;
+            height: 12px;
+            stroke: currentColor;
+        }
+
+        /* 底部操作栏 */
+        .action-bar {
+            margin-top: 24px;
+            padding: 20px 24px;
+            background: var(--bg-glass);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--border-glass);
+            border-radius: var(--radius-lg);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            animation: slideUp 0.6s ease-out 0.4s both;
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .selected-info {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .selected-count {
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+
+        .selected-count strong {
+            color: var(--accent);
+            font-size: 24px;
+            font-weight: 700;
+            margin-right: 4px;
+        }
+
+        .selected-size {
+            padding: 6px 12px;
+            background: var(--bg-tertiary);
+            border-radius: 100px;
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 12px;
+        }
+
+        .btn {
+            padding: 12px 28px;
+            border: none;
+            border-radius: var(--radius-md);
+            font-size: 14px;
+            font-weight: 500;
+            font-family: inherit;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn svg {
+            width: 18px;
+            height: 18px;
+        }
+
+        .btn-secondary {
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+            border: 1px solid var(--border-glass);
+        }
+
+        .btn-secondary:hover {
+            background: var(--bg-glass-hover);
+            border-color: var(--border-glass-hover);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent) 0%, #05a550 100%);
+            color: white;
+            box-shadow: 0 4px 16px var(--accent-glow);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 24px var(--accent-glow);
+        }
+
+        .btn-primary:active {
+            transform: translateY(0);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* 清晰度选择器 */
+        .quality-selector {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .quality-label {
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        .quality-select {
+            padding: 10px 36px 10px 14px;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-glass);
+            border-radius: var(--radius-md);
+            color: var(--text-primary);
+            font-size: 14px;
+            font-family: inherit;
+            cursor: pointer;
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%238b95a5' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 10px center;
+            transition: all 0.2s ease;
+        }
+
+        .quality-select:hover {
+            border-color: var(--border-glass-hover);
+        }
+
+        .quality-select:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--accent-soft);
+        }
+
+        .quality-select option {
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            padding: 8px;
+        }
+
+        /* 任务徽章 */
+        .task-badge {
+            background: var(--accent);
+            color: white;
+            font-size: 11px;
+            font-weight: 600;
+            padding: 2px 6px;
+            border-radius: 10px;
+            margin-left: 4px;
+        }
+
+        /* 下载列表面板 */
+        .download-panel {
+            position: fixed;
+            top: 0;
+            right: -420px;
+            width: 400px;
+            height: 100vh;
+            background: var(--bg-secondary);
+            border-left: 1px solid var(--border-glass);
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            transition: right 0.3s ease;
+            box-shadow: -8px 0 32px rgba(0, 0, 0, 0.3);
+        }
+
+        .download-panel.open {
+            right: 0;
+        }
+
+        .download-panel-header {
+            padding: 20px 24px;
+            border-bottom: 1px solid var(--border-glass);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .download-panel-title {
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        .download-panel-close {
+            width: 32px;
+            height: 32px;
+            background: transparent;
+            border: none;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-secondary);
+            transition: all 0.2s ease;
+        }
+
+        .download-panel-close:hover {
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+        }
+
+        .download-panel-close svg {
+            width: 20px;
+            height: 20px;
+            stroke: currentColor;
+        }
+
+        .download-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px;
+        }
+
+        .download-list::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .download-list::-webkit-scrollbar-thumb {
+            background: var(--bg-tertiary);
+            border-radius: 3px;
+        }
+
+        .download-item {
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-glass);
+            border-radius: var(--radius-md);
+            padding: 14px;
+            margin-bottom: 12px;
+        }
+
+        .download-item-header {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            margin-bottom: 10px;
+        }
+
+        .download-item-title {
+            flex: 1;
+            font-size: 13px;
+            line-height: 1.4;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .download-item-status {
+            font-size: 11px;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-weight: 500;
+            flex-shrink: 0;
+        }
+
+        .download-item-status.running {
+            background: rgba(7, 193, 96, 0.2);
+            color: var(--accent);
+        }
+
+        .download-item-status.done {
+            background: rgba(7, 193, 96, 0.2);
+            color: var(--accent);
+        }
+
+        .download-item-status.paused {
+            background: rgba(255, 193, 7, 0.2);
+            color: var(--warning);
+        }
+
+        .download-item-status.error {
+            background: rgba(250, 81, 81, 0.2);
+            color: var(--danger);
+        }
+
+        .download-progress {
+            height: 4px;
+            background: var(--bg-secondary);
+            border-radius: 2px;
+            overflow: hidden;
+            margin-bottom: 8px;
+        }
+
+        .download-progress-bar {
+            height: 100%;
+            background: var(--accent);
+            border-radius: 2px;
+            transition: width 0.3s ease;
+        }
+
+        .download-item-meta {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .download-empty {
+            text-align: center;
+            padding: 48px 24px;
+            color: var(--text-muted);
+        }
+
+        .download-empty svg {
+            width: 48px;
+            height: 48px;
+            stroke: var(--text-muted);
+            margin-bottom: 12px;
+            opacity: 0.5;
+        }
+
+        /* 遮罩层 */
+        .overlay-bg {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 999;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .overlay-bg.open {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        /* 空状态 */
+        .empty-state {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 48px;
+            color: var(--text-muted);
+        }
+
+        .empty-icon {
+            width: 80px;
+            height: 80px;
+            margin-bottom: 20px;
+            opacity: 0.5;
+        }
+
+        .empty-icon svg {
+            width: 100%;
+            height: 100%;
+            stroke: var(--text-muted);
+        }
+
+        .empty-title {
+            font-size: 16px;
+            font-weight: 500;
+            margin-bottom: 8px;
+            color: var(--text-secondary);
+        }
+
+        .empty-desc {
+            font-size: 14px;
+            text-align: center;
+            line-height: 1.6;
+        }
+
+        /* 加载动画 */
+        .loading-spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid var(--bg-tertiary);
+            border-top-color: var(--accent);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        /* Toast 提示 */
+        .toast-container {
+            position: fixed;
+            top: 24px;
+            right: 24px;
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .toast {
+            padding: 14px 20px;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-glass);
+            border-radius: var(--radius-md);
+            box-shadow: var(--shadow-md);
+            backdrop-filter: blur(12px);
+            animation: toastIn 0.3s ease-out;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 14px;
+        }
+
+        @keyframes toastIn {
+            from { opacity: 0; transform: translateX(20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .toast.success { border-left: 3px solid var(--accent); }
+        .toast.error { border-left: 3px solid var(--danger); }
+        .toast.warning { border-left: 3px solid var(--warning); }
+
+        /* 分页控件 */
+        .pagination {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            padding: 16px 24px;
+            border-top: 1px solid var(--border-glass);
+            background: var(--bg-secondary);
+        }
+
+        .pagination-btn {
+            padding: 8px 16px;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-glass);
+            border-radius: var(--radius-sm);
+            color: var(--text-primary);
+            font-size: 13px;
+            font-family: inherit;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .pagination-btn:hover:not(:disabled) {
+            background: var(--bg-glass-hover);
+            border-color: var(--border-glass-hover);
+        }
+
+        .pagination-btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .pagination-btn svg {
+            width: 16px;
+            height: 16px;
+            stroke: currentColor;
+        }
+
+        .pagination-info {
+            font-size: 13px;
+            color: var(--text-secondary);
+            min-width: 120px;
+            text-align: center;
+        }
+
+        .pagination-info strong {
+            color: var(--accent);
+        }
+
+        /* 响应式 */
+        @media (max-width: 900px) {
+            .main {
+                grid-template-columns: 1fr;
+            }
+            .video-grid {
+                grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app">
+        <!-- 头部 -->
+        <header class="header">
+            <div class="logo">
+                <div class="logo-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polygon points="5 3 19 12 5 21 5 3" fill="white" stroke="none"/>
+                    </svg>
+                </div>
+                <div class="logo-text">视频号<span>下载器</span></div>
+            </div>
+            <div class="header-status" id="connectionStatus">
+                <div class="status-dot" id="statusDot"></div>
+                <span id="statusText">已连接</span>
+            </div>
+        </header>
+
+        <!-- 主内容 -->
+        <main class="main">
+            <!-- 左侧：搜索与账号列表 -->
+            <div class="glass-card">
+                <div class="card-header">
+                    <div class="card-title">
+                        <div class="card-title-icon">
+                            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="11" cy="11" r="8"/>
+                                <path d="m21 21-4.3-4.3"/>
+                            </svg>
+                        </div>
+                        搜索视频号
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="search-section">
+                        <div class="search-type-toggle">
+                            <button class="toggle-btn active" id="searchTypeAccount" onclick="setSearchType('account')">搜账号</button>
+                            <button class="toggle-btn" id="searchTypeVideo" onclick="setSearchType('video')">搜视频</button>
+                        </div>
+                        <div class="search-box">
+                            <input type="text" class="search-input" id="searchInput" placeholder="输入视频号名称..." />
+                            <button class="search-btn" id="searchBtn" onclick="doSearch()">
+                                <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <circle cx="11" cy="11" r="8"/>
+                                    <path d="m21 21-4.3-4.3"/>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="account-list" id="accountList">
+                        <div class="empty-state">
+                            <div class="empty-icon">
+                                <svg viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                                    <circle cx="11" cy="11" r="8"/>
+                                    <path d="m21 21-4.3-4.3"/>
+                                </svg>
+                            </div>
+                            <div class="empty-title">搜索视频号</div>
+                            <div class="empty-desc">输入视频号名称开始搜索</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 右侧：视频列表 -->
+            <div class="glass-card video-section">
+                <div class="card-header">
+                    <div class="card-title">
+                        <div class="card-title-icon">
+                            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <rect width="18" height="18" x="3" y="3" rx="2"/>
+                                <path d="m9 8 6 4-6 4Z"/>
+                            </svg>
+                        </div>
+                        <span id="videoListTitle">视频列表</span>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="video-toolbar" id="videoToolbar" style="display: none;">
+                        <label class="checkbox-all" onclick="toggleSelectAll()">
+                            <div class="checkbox" id="selectAllCheckbox">
+                                <svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="20 6 9 17 4 12"/>
+                                </svg>
+                            </div>
+                            <span>全选</span>
+                        </label>
+                        <div class="video-count">
+                            共 <strong id="totalCount">0</strong> 个视频
+                        </div>
+                    </div>
+                    <div class="video-grid" id="videoGrid">
+                        <div class="empty-state">
+                            <div class="empty-icon">
+                                <svg viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                                    <rect width="18" height="18" x="3" y="3" rx="2"/>
+                                    <path d="m9 8 6 4-6 4Z"/>
+                                </svg>
+                            </div>
+                            <div class="empty-title">选择视频号</div>
+                            <div class="empty-desc">在左侧搜索并选择一个视频号<br/>查看其发布的视频</div>
+                        </div>
+                    </div>
+                    <div class="pagination" id="pagination" style="display: none;">
+                        <button class="pagination-btn" id="prevPageBtn" onclick="prevPage()" disabled>
+                            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="15 18 9 12 15 6"/>
+                            </svg>
+                            上一页
+                        </button>
+                        <div class="pagination-info">
+                            第 <strong id="currentPage">1</strong> / <strong id="totalPages">1</strong> 页
+                        </div>
+                        <button class="pagination-btn" id="nextPageBtn" onclick="nextPage()">
+                            下一页
+                            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="9 18 15 12 9 6"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- 底部操作栏 -->
+        <div class="action-bar">
+            <div class="selected-info">
+                <div class="selected-count">
+                    已选择 <strong id="selectedCount">0</strong> 个视频
+                </div>
+                <div class="selected-size" id="selectedSize">约 0 MB</div>
+            </div>
+            <div class="action-buttons">
+                <button class="btn btn-secondary" onclick="clearSelection()">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M3 6h18"/>
+                        <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/>
+                        <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
+                    </svg>
+                    清除选择
+                </button>
+                <div class="quality-selector">
+                    <span class="quality-label">清晰度</span>
+                    <select class="quality-select" id="qualitySelect">
+                        <option value="original" selected>原画</option>
+                        <option value="high">高清</option>
+                        <option value="low">标清</option>
+                    </select>
+                </div>
+                <button class="btn btn-secondary" onclick="toggleDownloadList()">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 2v20M2 12h20"/>
+                    </svg>
+                    <span id="downloadListBtnText">下载列表</span>
+                    <span class="task-badge" id="taskBadge" style="display: none;">0</span>
+                </button>
+                <button class="btn btn-primary" id="downloadBtn" onclick="startDownload()" disabled>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                        <polyline points="7 10 12 15 17 10"/>
+                        <line x1="12" x2="12" y1="15" y2="3"/>
+                    </svg>
+                    开始下载
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast 容器 -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- 下载列表遮罩 -->
+    <div class="overlay-bg" id="overlayBg" onclick="toggleDownloadList()"></div>
+
+    <!-- 下载列表面板 -->
+    <div class="download-panel" id="downloadPanel">
+        <div class="download-panel-header">
+            <div class="download-panel-title">下载列表</div>
+            <button class="download-panel-close" onclick="toggleDownloadList()">
+                <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="18" y1="6" x2="6" y2="18"/>
+                    <line x1="6" y1="6" x2="18" y2="18"/>
+                </svg>
+            </button>
+        </div>
+        <div class="download-list" id="downloadList">
+            <div class="download-empty">
+                <svg viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                    <polyline points="7 10 12 15 17 10"/>
+                    <line x1="12" x2="12" y1="15" y2="3"/>
+                </svg>
+                <div>暂无下载任务</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // API 基础地址
+        const API_BASE = 'http://127.0.0.1:2022';
+
+        // 状态
+        let accounts = [];
+        let videos = [];
+        let selectedVideos = new Map(); // 改为 Map，存储 {id: videoData}，支持跨页选中
+        let currentAccount = null;
+        let searchType = 'account'; // 'account' 或 'video'
+
+        // 切换搜索类型
+        function setSearchType(type) {
+            searchType = type;
+            document.getElementById('searchTypeAccount').classList.toggle('active', type === 'account');
+            document.getElementById('searchTypeVideo').classList.toggle('active', type === 'video');
+            document.getElementById('searchInput').placeholder = type === 'account' ? '输入视频号名称...' : '输入视频标题关键词...';
+
+            // 切换时清空所有列表
+            videos = [];
+            accounts = [];
+            currentAccount = null;
+            selectedVideos.clear();
+            renderAccountList();
+            renderVideoGrid();
+            updateSelectedInfo();
+        }
+
+        // 执行搜索
+        function doSearch() {
+            if (searchType === 'account') {
+                searchAccount();
+            } else {
+                searchVideo();
+            }
+        }
+
+        // 搜索视频（按标题）
+        async function searchVideo() {
+            const keyword = document.getElementById('searchInput').value.trim();
+            if (!keyword) {
+                showToast('请输入搜索关键词', 'warning');
+                return;
+            }
+
+            const btn = document.getElementById('searchBtn');
+            btn.classList.add('loading');
+            btn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>`;
+
+            try {
+                const resp = await fetch(`${API_BASE}/api/channels/contact/search?keyword=${encodeURIComponent(keyword)}&scene=2`);
+                const data = await resp.json();
+
+                if (data.code === 0 && data.data?.data?.objectList) {
+                    const searchedVideos = data.data.data.objectList;
+
+                    if (searchedVideos.length > 0) {
+                        // 直接显示搜索到的视频
+                        videos = searchedVideos;
+                        currentAccount = null;
+                        currentPage = 1;
+                        totalFeedsCount = searchedVideos.length;
+                        selectedVideos = new Map();
+                        pageMarkers = [''];
+
+                        // 清空账号列表显示
+                        accounts = [];
+                        renderAccountList();
+
+                        // 更新右侧显示
+                        document.getElementById('videoListTitle').textContent = `"${keyword}" 的搜索结果`;
+                        document.getElementById('videoToolbar').style.display = 'flex';
+                        document.getElementById('totalCount').textContent = totalFeedsCount;
+                        document.getElementById('pagination').style.display = 'none';
+
+                        renderVideoGrid();
+                        updateSelectedInfo();
+                        showToast(`找到 ${searchedVideos.length} 个相关视频`, 'success');
+                    } else {
+                        showToast('未找到相关视频', 'warning');
+                    }
+                } else {
+                    showToast('搜索失败：' + (data.msg || '未知错误'), 'error');
+                }
+            } catch (e) {
+                showToast('网络错误，请确保下载服务已启动', 'error');
+            }
+
+            btn.classList.remove('loading');
+            btn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>`;
+        }
+
+        // 分页状态
+        let currentPage = 1;
+        let totalFeedsCount = 0;
+        let pageMarkers = ['']; // 存储每页的 marker，索引0是第一页（空字符串）
+        let isLoadingPage = false;
+
+        // 检查连接状态
+        async function checkConnection() {
+            try {
+                const resp = await fetch(`${API_BASE}/api/task/list`);
+                if (resp.ok) {
+                    document.getElementById('statusDot').classList.remove('disconnected');
+                    document.getElementById('statusText').textContent = '已连接';
+                    return true;
+                }
+            } catch (e) {}
+            document.getElementById('statusDot').classList.add('disconnected');
+            document.getElementById('statusText').textContent = '未连接';
+            return false;
+        }
+
+        // 搜索视频号
+        async function searchAccount() {
+            const keyword = document.getElementById('searchInput').value.trim();
+            if (!keyword) {
+                showToast('请输入搜索关键词', 'warning');
+                return;
+            }
+
+            const btn = document.getElementById('searchBtn');
+            btn.classList.add('loading');
+            btn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>`;
+
+            try {
+                const resp = await fetch(`${API_BASE}/api/channels/contact/search?keyword=${encodeURIComponent(keyword)}`);
+                const data = await resp.json();
+
+                if (data.code === 0 && data.data?.data?.infoList) {
+                    accounts = data.data.data.infoList;
+                    renderAccountList();
+                    if (accounts.length === 0) {
+                        showToast('未找到相关视频号', 'warning');
+                    } else {
+                        showToast(`找到 ${accounts.length} 个视频号`, 'success');
+                    }
+                } else {
+                    showToast('搜索失败：' + (data.msg || '未知错误'), 'error');
+                }
+            } catch (e) {
+                showToast('网络错误，请确保下载服务已启动', 'error');
+            }
+
+            btn.classList.remove('loading');
+            btn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>`;
+        }
+
+        // 渲染账号列表
+        function renderAccountList() {
+            const container = document.getElementById('accountList');
+            if (accounts.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-icon">
+                            <svg viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="11" cy="11" r="8"/>
+                                <path d="m21 21-4.3-4.3"/>
+                            </svg>
+                        </div>
+                        <div class="empty-title">未找到结果</div>
+                        <div class="empty-desc">请尝试其他关键词</div>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = accounts.map((acc, idx) => `
+                <div class="account-item ${currentAccount === acc.contact.username ? 'active' : ''}"
+                     onclick="selectAccount(${idx})"
+                     style="animation-delay: ${idx * 0.05}s">
+                    <div class="account-avatar">
+                        <img src="${acc.contact.headUrl}" alt="${acc.contact.nickname}"
+                             onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect fill=%22%231a2332%22 width=%22100%22 height=%22100%22/><text x=%2250%22 y=%2255%22 text-anchor=%22middle%22 fill=%22%238b95a5%22 font-size=%2240%22>${acc.contact.nickname[0]}</text></svg>'"/>
+                    </div>
+                    <div class="account-info">
+                        <div class="account-name">${acc.contact.nickname}</div>
+                        <div class="account-desc">${acc.contact.signature || '暂无简介'}</div>
+                    </div>
+                    ${acc.friendFollowCount > 0 ? `<div class="account-badge">${acc.friendFollowCount} 好友关注</div>` : ''}
+                </div>
+            `).join('');
+        }
+
+        // 选择账号
+        async function selectAccount(index) {
+            const account = accounts[index];
+            currentAccount = account.contact.username;
+
+            // 重置分页状态
+            currentPage = 1;
+            pageMarkers = [''];
+            videos = [];
+            selectedVideos = new Map(); // 重置为新的 Map
+            totalFeedsCount = 0;
+
+            // 更新UI
+            renderAccountList();
+            document.getElementById('videoListTitle').textContent = account.contact.nickname + ' 的视频';
+
+            // 加载第一页
+            await loadPage(1);
+        }
+
+        // 加载指定页
+        async function loadPage(page) {
+            if (isLoadingPage) return;
+            isLoadingPage = true;
+
+            const grid = document.getElementById('videoGrid');
+            grid.innerHTML = `
+                <div class="empty-state">
+                    <div class="loading-spinner"></div>
+                    <div class="empty-title" style="margin-top: 20px;">加载第 ${page} 页...</div>
+                </div>
+            `;
+
+            try {
+                // 第1页不需要 marker，第2页用 pageMarkers[1]，第3页用 pageMarkers[2]...
+                const marker = page > 1 ? (pageMarkers[page - 1] || '') : '';
+                const timestamp = Date.now(); // 防止缓存
+                const url = `${API_BASE}/api/channels/contact/feed/list?username=${encodeURIComponent(currentAccount)}${marker ? '&next_marker=' + encodeURIComponent(marker) : ''}&_t=${timestamp}`;
+
+                console.log(`[分页] 加载第${page}页, marker: ${marker ? marker.substring(0, 30) + '...' : '(无)'}`);
+
+                const resp = await fetch(url);
+                const data = await resp.json();
+
+                if (data.code === 0 && data.data?.data) {
+                    const pageData = data.data.data;
+                    videos = pageData.object || [];
+                    // 调试：查看第一个视频的数据结构
+                    if (videos.length > 0) {
+                        console.log('[调试] 第一个视频数据:', videos[0]);
+                        console.log('[调试] likeCount:', videos[0].likeCount, 'commentCount:', videos[0].commentCount, 'forwardCount:', videos[0].forwardCount);
+                    }
+
+                    // 只在第一页获取 feedsCount（后续页面 API 返回 0）
+                    if (page === 1 && pageData.feedsCount > 0) {
+                        totalFeedsCount = pageData.feedsCount;
+                    }
+
+                    console.log(`[分页] 第${page}页加载完成, 视频数: ${videos.length}, API feedsCount: ${pageData.feedsCount}, 保存的 totalFeedsCount: ${totalFeedsCount}`);
+
+                    // 保存下一页的 marker
+                    if (pageData.continueFlag === 1 && pageData.lastBuffer) {
+                        pageMarkers[page] = pageData.lastBuffer;
+                        console.log(`[分页] 保存 pageMarkers[${page}]`);
+                    } else {
+                        console.log(`[分页] 无更多页, continueFlag=${pageData.continueFlag}`);
+                    }
+
+                    currentPage = page;
+                    renderVideoGrid();
+                    updatePagination();
+                    document.getElementById('videoToolbar').style.display = 'flex';
+                    document.getElementById('totalCount').textContent = totalFeedsCount;
+                    updateSelectedInfo();
+
+                    if (videos.length === 0) {
+                        showToast('该账号暂无视频', 'warning');
+                    }
+                } else {
+                    showToast('获取视频列表失败', 'error');
+                    grid.innerHTML = `
+                        <div class="empty-state">
+                            <div class="empty-title">加载失败</div>
+                            <div class="empty-desc">请稍后重试</div>
+                        </div>
+                    `;
+                }
+            } catch (e) {
+                showToast('网络错误', 'error');
+                console.error(e);
+            }
+
+            isLoadingPage = false;
+        }
+
+        // 上一页
+        function prevPage() {
+            if (currentPage > 1) {
+                loadPage(currentPage - 1);
+            }
+        }
+
+        // 下一页
+        function nextPage() {
+            if (pageMarkers[currentPage]) {
+                loadPage(currentPage + 1);
+            }
+        }
+
+        // 更新分页控件
+        function updatePagination() {
+            const pagination = document.getElementById('pagination');
+            const prevBtn = document.getElementById('prevPageBtn');
+            const nextBtn = document.getElementById('nextPageBtn');
+            const currentPageEl = document.getElementById('currentPage');
+            const totalPagesEl = document.getElementById('totalPages');
+
+            pagination.style.display = 'flex';
+
+            // 计算总页数（每页15条）
+            const totalPages = Math.ceil(totalFeedsCount / 15) || 1;
+
+            console.log(`[分页UI] currentPage=${currentPage}, totalFeedsCount=${totalFeedsCount}, totalPages=${totalPages}`);
+
+            currentPageEl.textContent = currentPage;
+            totalPagesEl.textContent = totalPages;
+
+            prevBtn.disabled = currentPage <= 1;
+            nextBtn.disabled = !pageMarkers[currentPage]; // 没有下一页的 marker 则禁用
+        }
+
+        // 渲染视频网格
+        function renderVideoGrid() {
+            const container = document.getElementById('videoGrid');
+            if (videos.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-icon">
+                            <svg viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                                <rect width="18" height="18" x="3" y="3" rx="2"/>
+                                <path d="m9 8 6 4-6 4Z"/>
+                            </svg>
+                        </div>
+                        <div class="empty-title">暂无视频</div>
+                        <div class="empty-desc">该账号还没有发布视频</div>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = videos.map((video, idx) => {
+                const media = video.objectDesc?.media?.[0] || {};
+                const duration = formatDuration(media.videoPlayLen || 0);
+                const size = formatSize(media.fileSize || 0);
+                const date = formatDate(video.createtime);
+                const isSelected = selectedVideos.has(video.id);
+
+                // 检查是否为认证账号
+                const contact = video.contact || {};
+                const isVerified = contact.authenticationInfo || contact.authInfo || contact.spamInfo?.isVerified || contact.certifiedInfo || contact.verifyFlag;
+                if (idx === 0) console.log('[DEBUG] 完整视频对象:', JSON.stringify(video, null, 2));
+
+                return `
+                    <div class="video-card ${isSelected ? 'selected' : ''}"
+                         onclick="toggleVideo('${video.id}')"
+                         style="animation-delay: ${idx * 0.05}s">
+                        <div class="video-cover">
+                            <img src="${media.coverUrl || ''}" alt=""
+                                 onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 160 90%22><rect fill=%22%231a2332%22 width=%22160%22 height=%2290%22/><text x=%2280%22 y=%2250%22 text-anchor=%22middle%22 fill=%22%235a6577%22 font-size=%2214%22>无封面</text></svg>'"/>
+                            <div class="video-checkbox">
+                                <svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="20 6 9 17 4 12"/>
+                                </svg>
+                            </div>
+                            <div class="video-duration">${duration}</div>
+                        </div>
+                        <div class="video-info">
+                            <div class="video-title">${video.objectDesc?.description || '无标题'}</div>
+                            ${contact.nickname ? `<div class="video-author"><span>${contact.nickname}</span>${isVerified ? '<span class="auth-badge">⭐</span>' : ''}</div>` : ''}
+                            <div class="video-stats">
+                                <span class="stat-item" title="点赞">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke-width="2">
+                                        <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+                                    </svg>
+                                    ${formatNumber(video.likeCount)}
+                                </span>
+                                <span class="stat-item" title="评论">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke-width="2">
+                                        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                                    </svg>
+                                    ${formatNumber(video.commentCount)}
+                                </span>
+                                <span class="stat-item" title="转发">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke-width="2">
+                                        <path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/>
+                                        <path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>
+                                    </svg>
+                                    ${formatNumber(video.forwardCount)}
+                                </span>
+                            </div>
+                            <div class="video-meta">
+                                <div class="video-meta-item">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                                        <polyline points="7 10 12 15 17 10"/>
+                                        <line x1="12" x2="12" y1="15" y2="3"/>
+                                    </svg>
+                                    ${size}
+                                </div>
+                                <div class="video-meta-item">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <rect width="18" height="18" x="3" y="4" rx="2" ry="2"/>
+                                        <line x1="16" x2="16" y1="2" y2="6"/>
+                                        <line x1="8" x2="8" y1="2" y2="6"/>
+                                        <line x1="3" x2="21" y1="10" y2="10"/>
+                                    </svg>
+                                    ${date}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // 切换视频选中
+        function toggleVideo(id) {
+            if (selectedVideos.has(id)) {
+                selectedVideos.delete(id);
+            } else {
+                // 找到对应的视频数据并保存
+                const video = videos.find(v => v.id === id);
+                if (video) {
+                    selectedVideos.set(id, video);
+                }
+            }
+            renderVideoGrid();
+            updateSelectedInfo();
+        }
+
+        // 全选/取消全选（当前页）
+        function toggleSelectAll() {
+            const checkbox = document.getElementById('selectAllCheckbox');
+            // 检查当前页是否全选
+            const allCurrentPageSelected = videos.every(v => selectedVideos.has(v.id));
+
+            if (allCurrentPageSelected) {
+                // 取消当前页的所有选中
+                videos.forEach(v => selectedVideos.delete(v.id));
+                checkbox.classList.remove('checked');
+            } else {
+                // 选中当前页的所有视频
+                videos.forEach(v => selectedVideos.set(v.id, v));
+                checkbox.classList.add('checked');
+            }
+            renderVideoGrid();
+            updateSelectedInfo();
+        }
+
+        // 清除选择
+        function clearSelection() {
+            selectedVideos = new Map();
+            document.getElementById('selectAllCheckbox').classList.remove('checked');
+            renderVideoGrid();
+            updateSelectedInfo();
+        }
+
+        // 更新选中信息
+        function updateSelectedInfo() {
+            const count = selectedVideos.size;
+            document.getElementById('selectedCount').textContent = count;
+            document.getElementById('downloadBtn').disabled = count === 0;
+
+            // 计算总大小（从 Map 中获取所有选中视频的数据）
+            let totalSize = 0;
+            selectedVideos.forEach((video, id) => {
+                totalSize += video.objectDesc?.media?.[0]?.fileSize || 0;
+            });
+            document.getElementById('selectedSize').textContent = '约 ' + formatSize(totalSize);
+
+            // 更新全选状态（检查当前页是否全选）
+            const checkbox = document.getElementById('selectAllCheckbox');
+            const allCurrentPageSelected = videos.length > 0 && videos.every(v => selectedVideos.has(v.id));
+            if (allCurrentPageSelected) {
+                checkbox.classList.add('checked');
+            } else {
+                checkbox.classList.remove('checked');
+            }
+        }
+
+        // 开始下载
+        async function startDownload() {
+            if (selectedVideos.size === 0) {
+                showToast('请先选择要下载的视频', 'warning');
+                return;
+            }
+
+            const btn = document.getElementById('downloadBtn');
+            btn.disabled = true;
+            btn.innerHTML = `
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="animation: spin 1s linear infinite;">
+                    <path d="M21 12a9 9 0 1 1-6.219-8.56"/>
+                </svg>
+                下载中...
+            `;
+
+            let successCount = 0;
+            let failCount = 0;
+            let existCount = 0;
+            const failReasons = [];
+
+            // 获取选择的清晰度
+            const selectedQuality = document.getElementById('qualitySelect').value;
+
+            for (const [id, video] of selectedVideos) {
+                const media = video.objectDesc?.media?.[0];
+                if (!media) {
+                    failCount++;
+                    failReasons.push('无媒体信息');
+                    continue;
+                }
+
+                // 构建视频 URL，根据清晰度添加参数
+                let videoUrl = media.url + (media.urlToken || '');
+                let specValue = 'original';
+                const specs = media.spec || [];
+
+                if (selectedQuality === 'high' && specs.length > 0) {
+                    // 高清：使用分辨率最高的 spec
+                    const highSpec = specs.reduce((a, b) =>
+                        (a.width * a.height) > (b.width * b.height) ? a : b
+                    );
+                    if (highSpec?.fileFormat) {
+                        videoUrl += '&X-snsvideoflag=' + highSpec.fileFormat;
+                        specValue = highSpec.fileFormat;
+                    }
+                } else if (selectedQuality === 'low' && specs.length > 0) {
+                    // 标清：使用分辨率最低的 spec
+                    const lowSpec = specs.reduce((a, b) =>
+                        (a.width * a.height) < (b.width * b.height) ? a : b
+                    );
+                    if (lowSpec?.fileFormat) {
+                        videoUrl += '&X-snsvideoflag=' + lowSpec.fileFormat;
+                        specValue = lowSpec.fileFormat;
+                    }
+                }
+                // 原画：不添加 X-snsvideoflag 参数
+
+                try {
+                    const body = {
+                        id: video.id,
+                        url: videoUrl,
+                        title: video.objectDesc?.description || '未命名',
+                        filename: video.objectDesc?.description?.substring(0, 50) || video.id,
+                        key: parseInt(media.decodeKey) || 0,
+                        spec: specValue,
+                        suffix: '.mp4'
+                    };
+
+                    console.log('[下载] 创建任务:', body.title);
+
+                    const resp = await fetch(`${API_BASE}/api/task/create`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(body)
+                    });
+
+                    const data = await resp.json();
+                    console.log('[下载] 响应:', data);
+
+                    if (data.code === 0) {
+                        successCount++;
+                    } else if (data.code === 409) {
+                        existCount++;
+                    } else {
+                        failCount++;
+                        failReasons.push(data.msg || '未知错误');
+                    }
+                } catch (e) {
+                    failCount++;
+                    failReasons.push(e.message);
+                    console.error('[下载] 异常:', e);
+                }
+            }
+
+            btn.disabled = false;
+            btn.innerHTML = `
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                    <polyline points="7 10 12 15 17 10"/>
+                    <line x1="12" x2="12" y1="15" y2="3"/>
+                </svg>
+                开始下载
+            `;
+
+            // 显示结果
+            const messages = [];
+            if (successCount > 0) {
+                messages.push(`新增 ${successCount} 个任务`);
+            }
+            if (existCount > 0) {
+                messages.push(`${existCount} 个已存在`);
+            }
+            if (failCount > 0) {
+                messages.push(`${failCount} 个失败`);
+            }
+
+            if (successCount > 0) {
+                showToast(messages.join('，') + '，正在后台下载...', 'success');
+                // 自动打开下载列表面板查看进度
+                if (!downloadListOpen) {
+                    toggleDownloadList();
+                }
+                // 刷新下载列表
+                fetchDownloadTasks();
+            } else if (existCount > 0 && failCount === 0) {
+                showToast(`所选 ${existCount} 个视频已在下载列表中`, 'warning');
+                if (!downloadListOpen) {
+                    toggleDownloadList();
+                }
+                fetchDownloadTasks();
+            } else if (failCount > 0) {
+                showToast(`添加失败: ${failReasons.slice(0, 3).join(', ')}`, 'error');
+            }
+
+            // 清除选择
+            clearSelection();
+        }
+
+        // 工具函数
+        function formatDuration(seconds) {
+            const mins = Math.floor(seconds / 60);
+            const secs = seconds % 60;
+            return `${mins}:${secs.toString().padStart(2, '0')}`;
+        }
+
+        function formatSize(bytes) {
+            if (bytes < 1024) return bytes + ' B';
+            if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+            return (bytes / 1024 / 1024).toFixed(1) + ' MB';
+        }
+
+        function formatNumber(num) {
+            if (!num || num < 0) return '0';
+            if (num >= 10000) return (num / 10000).toFixed(1) + '万';
+            if (num >= 1000) return (num / 1000).toFixed(1) + 'k';
+            return String(num);
+        }
+
+        function formatDate(timestamp) {
+            const date = new Date(timestamp * 1000);
+            return `${date.getMonth() + 1}/${date.getDate()}`;
+        }
+
+        // Toast 提示
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+
+            const icons = {
+                success: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#07c160" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>',
+                error: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fa5151" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>',
+                warning: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ffc107" stroke-width="2"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>'
+            };
+
+            toast.innerHTML = `${icons[type] || ''}${message}`;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateX(20px)';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // ========== 下载列表功能 ==========
+        let downloadListOpen = false;
+        let downloadTasks = [];
+
+        // 切换下载列表
+        function toggleDownloadList() {
+            downloadListOpen = !downloadListOpen;
+            document.getElementById('downloadPanel').classList.toggle('open', downloadListOpen);
+            document.getElementById('overlayBg').classList.toggle('open', downloadListOpen);
+
+            if (downloadListOpen) {
+                fetchDownloadTasks();
+            }
+        }
+
+        // 获取下载任务列表
+        async function fetchDownloadTasks() {
+            try {
+                const resp = await fetch(`${API_BASE}/api/task/list?page_size=200`);
+                const data = await resp.json();
+                console.log('[下载列表] API 响应:', data);
+
+                if (data.code === 0) {
+                    // API 返回 { data: { list: [...], page, page_size, total } }
+                    let tasks = data.data?.list || [];
+                    // 按状态排序：running > pending > paused > error > done
+                    const statusOrder = { running: 0, pending: 1, paused: 2, error: 3, done: 4 };
+                    tasks.sort((a, b) => (statusOrder[a.status] ?? 5) - (statusOrder[b.status] ?? 5));
+                    downloadTasks = tasks;
+                    console.log('[下载列表] 解析后任务数:', downloadTasks.length);
+                    renderDownloadList();
+                    updateTaskBadge();
+                }
+            } catch (e) {
+                console.error('获取下载列表失败', e);
+            }
+        }
+
+        // 渲染下载列表
+        function renderDownloadList() {
+            const container = document.getElementById('downloadList');
+
+            if (downloadTasks.length === 0) {
+                container.innerHTML = `
+                    <div class="download-empty">
+                        <svg viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                            <polyline points="7 10 12 15 17 10"/>
+                            <line x1="12" x2="12" y1="15" y2="3"/>
+                        </svg>
+                        <div>暂无下载任务</div>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = downloadTasks.map(task => {
+                // 兼容多种进度格式
+                const progress = typeof task.progress === 'number' ? task.progress : (task.progress?.progress || 0);
+                const percent = (progress * 100).toFixed(1);
+                const status = task.status || 'pending';
+                const statusText = {
+                    'running': '下载中',
+                    'done': '已完成',
+                    'paused': '已暂停',
+                    'error': '失败',
+                    'pending': '等待中'
+                }[status] || status;
+
+                // 兼容多种字段格式
+                const downloaded = formatSize(task.downloaded || task.progress?.downloaded || 0);
+                const total = formatSize(task.size || task.total_size || 0);
+                const title = task.title || task.name || task.meta?.req?.labels?.title || task.meta?.opts?.name || '未知';
+
+                return `
+                    <div class="download-item">
+                        <div class="download-item-header">
+                            <div class="download-item-title">${title}</div>
+                            <div class="download-item-status ${status}">${statusText}</div>
+                        </div>
+                        <div class="download-progress">
+                            <div class="download-progress-bar" style="width: ${status === 'done' ? '100' : percent}%"></div>
+                        </div>
+                        <div class="download-item-meta">
+                            <span>${status === 'done' ? '已完成' : `${downloaded} / ${total}`}</span>
+                            <span>${status === 'done' ? '100%' : `${percent}%`}</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // 更新任务徽章
+        function updateTaskBadge() {
+            const badge = document.getElementById('taskBadge');
+            const runningCount = downloadTasks.filter(t => t.status === 'running').length;
+
+            if (runningCount > 0) {
+                badge.textContent = runningCount;
+                badge.style.display = 'inline';
+            } else {
+                badge.style.display = 'none';
+            }
+        }
+
+        // 定时刷新下载列表
+        setInterval(() => {
+            if (downloadListOpen) {
+                fetchDownloadTasks();
+            }
+        }, 2000);
+
+        // 初始化
+        document.getElementById('searchInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') doSearch();
+        });
+
+        // 检查连接
+        checkConnection();
+        setInterval(checkConnection, 10000);
+
+        // 初始获取下载任务数量
+        fetchDownloadTasks();
+    </script>
+</body>
+</html>
